@@ -1,0 +1,9 @@
+/* Flare Stack only: its flame pink and its four small pictures. */
+:root{--acc:#ff7f8f;--acci:#172438;--slide:#b8324a}
+.dark{--slide:#ff97a4}
+.pane canvas{width:100%;height:auto;image-rendering:pixelated}
+#fleet button{grid-template-columns:minmax(0,1fr) auto auto}#fleet time:empty{display:none}
+#people button{grid-template-columns:auto minmax(0,1fr)}
+#people span{text-align:right;overflow:hidden;text-overflow:ellipsis}
+@media(min-width:900px) and (max-height:760px){#rm .mix{min-height:32px}}
+@media(min-width:900px) and (max-height:720px){#map,#craneArt,#drillArt,#seaArt{height:18vh;object-fit:cover}#drillArt{object-position:0 0}}

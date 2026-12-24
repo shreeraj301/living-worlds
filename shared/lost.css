@@ -1,0 +1,15 @@
+/* The page for an address that does not exist */
+.lost{height:100vh;height:100dvh;display:grid;place-content:center;justify-items:center;gap:56px;padding:24px;overflow:hidden;background:linear-gradient(#0e1830 0 14%,#111d38 0 28%,#152341 0 42%,#1a2b4d 0 56%,#22365c 0 70%,#2c446d 0 84%,#38537d 0)}
+.lost img{display:block;width:min(192px,38vw);image-rendering:pixelated;animation:drift 7s ease-in-out infinite alternate}
+.lost .say{position:static;display:grid;justify-items:center;gap:20px;text-align:center}
+.lost p{margin:0;font-size:18px;color:#dfe8f3;text-wrap:balance}
+.lost .enter{--h:56px;margin-top:12px}
+@keyframes drift{from{transform:translate(-14px,8px)}to{transform:translate(14px,-8px)}}
+@media(prefers-reduced-motion:reduce){.lost img{animation:none}}
+/* Credits share its night sky */
+.thanks{min-height:100vh;min-height:100dvh;height:auto;gap:32px;grid-template-columns:min(760px,100%);justify-items:start;padding:40px 24px;overflow:visible}
+.thanks dl{display:grid;gap:14px;margin:0;font-size:16px;line-height:1.5}
+.thanks dl div{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px}
+.thanks dt{color:var(--clock)}.thanks dd{margin:0;color:var(--cream)}
+.thanks dd a{color:inherit;text-underline-offset:3px}.thanks dd a:hover{color:var(--sun)}
+@media(max-width:599px){.thanks dl div{grid-template-columns:1fr;gap:2px}}

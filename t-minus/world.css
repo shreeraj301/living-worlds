@@ -1,0 +1,20 @@
+/* T Minus only: launch blue, the count board, eight steps and the small pictures. */
+:root{--acc:#2f5fd0;--acci:#fff;--slide:#2f5fd0}
+.dark{--slide:#84a6ff}
+.pane canvas{width:100%;height:auto;image-rendering:pixelated}
+#turnWind{width:100%}
+.count{padding:16px 16px 14px;border-radius:9px;background:#142236;text-align:center}
+.count b{display:block;font:400 52px/1 Field,monospace;color:#ffd05a;white-space:nowrap}
+.count i{display:inline-block;width:.66em;font-style:normal}.count .thin{width:.44em}
+.count p{min-height:44px;margin:12px 0 0;font:17px/1.25 Bit,monospace;color:#e6edf4;display:grid;place-items:center;text-wrap:balance}
+#radarArt{background:#7dbccb!important}
+#cardText{text-wrap:balance}
+.steps.eight{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 4px}
+.two-up button{grid-template-columns:minmax(0,1fr) auto}
+#pm>.grow,#pw>.grow{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+#holdCount[aria-pressed=true]{background:#ffcb47;color:#172438}
+.card #cardDo{flex:1.7;white-space:nowrap}
+.card button[hidden]+button{background:var(--acc);color:var(--acci)}
+@media(min-width:900px) and (max-height:760px){.count{padding:12px 12px 10px}.count b{font-size:44px}.count p{margin-top:8px;min-height:42px}#rocketArt,#fuelArt{height:21vh;object-fit:contain;background:#142236}#radarArt{height:clamp(164px,24vh,196px);object-fit:cover}#padArt{height:13vh;object-fit:contain;background:#7dbccb}}
+#padArt{flex:none;margin-bottom:10px}
+@media(min-width:900px) and (max-height:700px){.steps.eight{gap:8px 4px}.count b{font-size:38px}}

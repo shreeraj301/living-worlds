@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Living Worlds</title>
+<meta name="description" content="Ten small pixel art worlds that run by themselves in your browser. Pick one, change the weather, move the clock and look around.">
+<link rel="canonical" href="https://living-worlds.shreerajnarwade.com/">
+<link rel="icon" href="shared/icons/home.svg" type="image/svg+xml"><link rel="alternate icon" href="shared/icons/home.png" type="image/png" sizes="48x48"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="manifest" href="site.webmanifest">
+<meta name="theme-color" content="#101b2a"><meta name="author" content="Shreeraj Narwade">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Living Worlds"><meta property="og:title" content="Living Worlds"><meta property="og:description" content="Ten small pixel art worlds that run by themselves in your browser. Pick one, change the weather, move the clock and look around."><meta property="og:url" content="https://living-worlds.shreerajnarwade.com/">
+<meta property="og:image" content="https://living-worlds.shreerajnarwade.com/shared/share/home.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="An oil rig on a floating square of sea. Dawn on the left turns into day, dusk and a starry night on the right."><meta name="twitter:card" content="summary_large_image">
+<base href="./">
+<link rel="preload" href="shared/fonts/Field.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="shared/base.css"><link rel="stylesheet" href="shared/home.css"><link rel="stylesheet" href="shared/ui.css">
+<script src="shared/ui.js"></script>
+</head>
+<body>
+<main class="home">
+<div class="frames"></div>
+<section class="stage" aria-label="Selected world">
+<img src="shared/stills/crosswind.webp" alt="" data-art decoding="async" class=on fetchpriority=high>
+<img src="shared/stills/slack-water.webp" alt="" data-art decoding="async" fetchpriority=low>
+<img src="shared/stills/first-light.webp" alt="" data-art decoding="async" fetchpriority=low>
+<img src="shared/stills/flare-stack.webp" alt="" data-art decoding="async" fetchpriority=low>
+<img src="shared/stills/up-ship.webp" alt="" data-art decoding="async" fetchpriority=low>
+<img src="shared/stills/wyvern-post.webp" alt="" data-art decoding="async" fetchpriority=low>
+<img src="shared/stills/t-minus.webp" alt="" data-art decoding="async" fetchpriority=low>
+<img src="shared/stills/mind-the-rift.webp" alt="" data-art decoding="async" fetchpriority=low>
+<img src="shared/stills/box-box.webp" alt="" data-art decoding="async" fetchpriority=low>
+<img src="shared/stills/hot-metal.webp" alt="" data-art decoding="async" fetchpriority=low>
+<div class="brand"><h1><button id="who" aria-expanded="false" aria-controls="me"><span class="sr">Living Worlds, by Shreeraj Narwade</span><span class="turn name" aria-hidden="true"><span>Living Worlds</span><span aria-hidden="true">Shreeraj Narwade</span></span><span class="turn by" aria-hidden="true"><span>by Shreeraj Narwade</span><span aria-hidden="true">made Living Worlds</span></span></button></h1>
+<nav id="me" aria-label="Shreeraj Narwade" hidden><a href="https://shreerajnarwade.com/" target="_blank" rel="me noopener">Portfolio</a><a href="https://github.com/shreeraj301" target="_blank" rel="me noopener">GitHub</a><a href="https://www.linkedin.com/in/shreerajnarwade301/" target="_blank" rel="me noopener">LinkedIn</a><a href="https://x.com/_shreeraj__" target="_blank" rel="me noopener">X</a><a href="https://www.instagram.com/madebyshreeraj/" target="_blank" rel="me noopener">Instagram</a><a href="credits/">Credits</a></nav></div>
+<div class="foot"><h2 aria-live="polite">Crosswind</h2><a class="enter" href="crosswind/">Enter<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12h15M13 6l6 6-6 6"/></svg></a></div>
+</section>
+<nav class="list" aria-label="Worlds">
+<a href="crosswind/"><time>10:00</time><span><b>Crosswind</b><span>All aircraft parked</span></span></a>
+<a href="slack-water/"><time>08:36</time><span><b>Slack Water</b><span>Gannet due at 08:39</span></span></a>
+<a href="first-light/"><time>16:17</time><span><b>First Light</b><span>Solar disc, exposing</span></span></a>
+<a href="flare-stack/"><time>09:42</time><span><b>Flare Stack</b><span>Drilling at 1042 m</span></span></a>
+<a href="up-ship/"><time>17:02</time><span><b>Up Ship</b><span>Zephyr at the mast</span></span></a>
+<a href="wyvern-post/"><time>08:41</time><span><b>Wyvern Post</b><span>Kestrel-W is off</span></span></a>
+<a href="t-minus/"><time>08:12</time><span><b>T Minus</b><span>Crew going up</span></span></a>
+<a href="mind-the-rift/"><time>08:26</time><span><b>Mind the Rift</b><span>Decontamination</span></span></a>
+<a href="box-box/"><time>15:13</time><span><b>Box Box</b><span>Race day, round 1</span></span></a>
+<a href="hot-metal/"><time>17:40</time><span><b>Hot Metal</b><span>Heat 402, ready to tap</span></span></a>
+</nav>
+</main>
+<script type="module" src="shared/home.js"></script>
+</body>
+</html>

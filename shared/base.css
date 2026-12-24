@@ -1,0 +1,17 @@
+@font-face{font-family:Field;src:url(fonts/Field.ttf);font-display:block}
+@font-face{font-family:Bit;src:url(fonts/Bit.ttf);font-display:block}
+@font-face{font-family:Onest;src:url(fonts/Onest.woff2) format('woff2');font-weight:100 900;font-display:swap}
+:root{--navy:#172438;--night:#101b2a;--cream:#fffef8;--sun:#ffcb47;--clock:#ffd05a;--mint:#8be5c7;--out:cubic-bezier(.23,1,.32,1);
+--o3:3px 0 var(--navy),-3px 0 var(--navy),0 3px var(--navy),0 -3px var(--navy),3px 3px var(--navy),-3px 3px var(--navy),3px -3px var(--navy),-3px -3px var(--navy)}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;font:15px/1.45 Onest,Arial,sans-serif;background:var(--night);color:var(--cream)}
+button,input,select{font:inherit;color:inherit}
+button,a,select,summary,label:has(input){cursor:pointer;touch-action:manipulation}
+[hidden]{display:none!important}
+/* The name at the top left: one size, one line, one left edge on the home page and in every world. */
+:root{--strip:80px;--edge:24px;--name:calc(var(--edge) + 48px)}
+@media(max-height:700px){:root{--strip:68px;--edge:20px}}
+.name{margin:0;font:400 clamp(26px,3vw,46px)/1 Field,monospace;letter-spacing:-.015em;white-space:nowrap;color:var(--cream);text-shadow:var(--o3),0 6px var(--navy),3px 6px var(--navy),-3px 6px var(--navy)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+:focus-visible{outline:3px solid #2f7fd8;outline-offset:2px}

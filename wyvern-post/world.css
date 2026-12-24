@@ -1,0 +1,8 @@
+/* Wyvern Post only: the turf of the crags, the mount portrait, the ridge map and the larder. */
+:root{--acc:#b4c850;--acci:#172438;--slide:#66791f}
+.dark{--slide:#b4c850}
+.pane canvas{width:100%;height:auto;image-rendering:pixelated}
+#fleet button[aria-pressed=true]{background:var(--acc);color:var(--acci)}
+@media(min-width:900px) and (max-height:860px){#rm .mix{min-height:32px}}
+@media(min-width:900px) and (max-height:720px){#mountArt,#larder{height:15vh;object-fit:contain;background:#24334a}#map{height:26vh;object-fit:contain;background:#24433c}}
+#turnWind{width:100%}

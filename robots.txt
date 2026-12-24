@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://living-worlds.shreerajnarwade.com/sitemap.xml

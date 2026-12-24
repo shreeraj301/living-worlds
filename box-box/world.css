@@ -1,0 +1,16 @@
+/* Box Box only: fastest lap purple, the timing list, the lap map, the stop and the car from above. */
+:root{--acc:#8452d6;--acci:#fff;--slide:#8452d6}
+.dark{--slide:#c0a2ff}
+.pane canvas{width:100%;height:auto;image-rendering:pixelated;border-radius:8px;display:block}
+#turnWind{width:100%}
+.filled:not([hidden]){display:flex;flex-direction:column}
+.timing{flex:1 1 0;min-height:0}
+.timing button{grid-template-columns:14px minmax(0,1fr) auto 50px;min-height:26px}
+.timing i{width:14px;height:14px;border:2px solid var(--ink);border-radius:3px}
+.timing button[aria-pressed=true] i{border-color:var(--acci)}
+.two-up button{grid-template-columns:minmax(0,1fr) auto}
+#cp>.grow,#cc>.grow{display:flex;flex-direction:column;flex:1 1 0;min-height:0}
+#safety[aria-pressed=true]{background:#ffcb47;color:#172438}
+.card #cardDo{flex:1.7;white-space:nowrap}
+.card button[hidden]+button{background:var(--acc);color:var(--acci)}
+@media(min-width:900px) and (max-height:760px){#stopArt,#carArt{height:19vh;object-fit:contain;background:#26344a}#lapArt{height:17vh;object-fit:contain;background:#3a6c43}}

@@ -1,0 +1,32 @@
+/* Crosswind only: flight rows, flight board, tower desk. */
+.flight{display:flex;align-items:center;gap:6px;border-top:1px solid var(--thin)}
+.flight button{display:flex;align-items:center;gap:12px;min-height:48px;padding:0;border:0;background:none;font-weight:600;text-align:left}
+.flight button:first-child{flex:1;min-width:0}
+.flight button:first-child:hover{text-decoration:underline;text-underline-offset:4px}
+.flight button+button{width:44px;justify-content:center;border-radius:9px}
+.flight button+button[aria-pressed=true]{background:var(--acc);color:var(--acci)}
+.flight svg{flex:none}
+.status{margin-left:auto;font:17px/1.1 Bit,monospace;color:var(--mut);text-align:right}
+.move{display:grid;grid-template-columns:70px minmax(0,1fr) auto;gap:3px 10px;padding:10px 0;border-top:1px solid var(--thin);font-size:13px;color:var(--mut)}
+.move time,.move i,.move small,.move span{font:16px/1.2 Bit,monospace}
+.move time,.move strong{color:var(--ink)}.move strong{font-size:15px;font-weight:600}
+.move em{font-style:normal;grid-row:2;grid-column:2}.move span{grid-row:2;grid-column:3;text-align:right}
+.move i{grid-row:1;grid-column:3;text-align:right;color:#107453}.move small{grid-row:2;grid-column:1}
+.move[data-late=true] i{color:#9c4a00}.dark .move i{color:#6ce4ab}.dark .move[data-late=true] i{color:#ffca71}
+.totals{display:flex;justify-content:space-between;gap:10px;padding-top:12px;border-top:1px solid var(--thin)}.totals b{color:var(--ink)}
+.clearance{display:flex;align-items:center;flex-wrap:wrap;gap:8px;min-height:52px;padding:6px 0;border-top:1px solid var(--thin)}
+.clearance b{flex:1 1 100%;font-weight:600;font-size:14px}
+#gauges{position:absolute;left:50%;bottom:0;transform:translateX(-50%);z-index:1}
+#glassHUD{top:104px;bottom:auto;white-space:pre-wrap}
+.flight{border:0}.rows .flight{border-top:1px solid var(--thin)}.flight button{min-height:36px}.flight button:first-child{gap:9px}.flight button+button{width:32px}
+#trafficList .clearance{flex-wrap:nowrap;padding:0;gap:6px;min-height:0;max-height:none}
+#trafficList .clearance b{flex:1 1 0;min-width:0;font-size:13px;line-height:1.25}
+#trafficList .clearance button{min-height:34px;padding:0 8px;font-size:12px;box-shadow:0 2px 0 var(--line)}
+.spread{display:flex;flex-direction:column;justify-content:space-between;gap:10px}
+@media(min-width:900px){.spread .opts{flex:2 1 0;min-height:0;max-height:120px;grid-auto-rows:minmax(0,1fr)}.panel .spread .opts:not(.sky) button{min-height:0}.spread #offset+.opts{flex:0 0 38px}}
+#strip{display:flex;flex-direction:column;min-height:0}#strips{flex:1;min-height:0;display:flex;flex-direction:column;overflow:hidden}
+#strips .move{flex:1 1 0;max-height:84px;align-content:center;padding:0;font-size:12px}#strips .move{grid-template-columns:62px minmax(0,1fr) auto;gap:3px 8px}#strips .move strong{font-size:14px}#strips .move em{grid-column:2/4;padding-right:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#lb:has(#strip:not([hidden])) #noBoard{display:none}
+
+.totals{margin:0;font-size:12px}
+
