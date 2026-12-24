@@ -1,0 +1,7 @@
+// Cloudflare: serve this folder as it is, and the site's own 404 page for any other address
+{
+ "name": "living-worlds",
+ "compatibility_date": "2026-12-01",
+ "assets": {"directory": ".", "not_found_handling": "404-page"},
+ "routes": [{"pattern": "living-worlds.shreerajnarwade.com", "custom_domain": true}]
+}
