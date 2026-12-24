@@ -1749,7 +1749,7 @@ function rotor(x, y, z, r, t, c = ink, duct = false) {
 // ---- What the city and the picture share: light, haze, time, weather
 const uni=o=>Object.fromEntries(Object.entries(o).map(([k,value])=>[k,{value}]))
 const AIR=uni({uSunDir:new V(0,1,0),uSunCol:new V,uSkyCol:new V,uGndCol:new V,uHaze:new V,uMistCol:new V,uShip:new V(1,0,1),uFlare:new V,uShipAt:new T.Vector4,uFlareAt:new T.Vector4,uFog:new T.Vector2(160,450),uDrift:new T.Vector2,uT:0,uDay:1,uDusk:0,uGold:0,uLamp:0,uSleep:0,uThick:1,uShade:0,uMist:0,uWet:0,uFlash:0,uGloom:0,uPort:1,uHour:12,uWay:new T.Vector2(0,-1),uSlope:1.6,uRain:0,uIce:0,uWind:.3,uMoonDir:new V,uAir:new V,uAirHi:new V,uCalm:0})
-const city=createCity({T,scene,settle,air:AIR})
+const city=await createCity({T,scene,settle,air:AIR})
 
 // ---- The three ships. Each hull is written once and then only moved.
 const SHIPS={0:{skin:'fff1cd',c:rust,name:'UP-1',band:null},4:{skin:'d9c39a',c:'a8402a',name:'G4',band:'8a5a3a'},8:{skin:'fff3dc',c:'a5316c',name:'A8',band:'e8a93c'}}

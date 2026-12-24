@@ -3,3 +3,4 @@ _*/
 _*.zip
 .vercel
 .DS_Store
+.wrangler/

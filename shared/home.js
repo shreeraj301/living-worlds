@@ -2,7 +2,7 @@ import {worlds} from './worlds.js';
 const $=s=>document.querySelector(s),home=$('.home'),list=$('.list'),frames=$('.frames'),links=[...list.children],stills=[...document.querySelectorAll('.stage img')];
 const canRun=matchMedia('(min-width:900px) and (prefers-reduced-motion:no-preference)'),mouse=matchMedia('(hover:hover)');
 const url=w=>new URL(w.slug+'/',document.baseURI).href;
-const KEEP=3,DWELL=110;
+const KEEP=3,DWELL=200;
 let at=-1,inside=false,timer=0;
 const running=new Map; // slug -> {frame,ready,used}
 
@@ -23,10 +23,11 @@ function start(w){
  if(!w.live||!(canRun.matches||inside))return;
  let r=running.get(w.slug);
  if(!r){
-  const f=document.createElement('iframe');f.title=w.name;f.allow='autoplay; fullscreen';f.src=url(w)+'?embed';f.inert=true;
+  const f=document.createElement('iframe');f.ariaLabel=w.name;f.allow='autoplay; fullscreen';f.src=url(w)+'?embed';f.inert=true;
   r={frame:f,ready:false};running.set(w.slug,r);frames.append(f);
  }
  r.used=performance.now();
+ for(const [slug,o] of running)if(o!==r&&!o.ready){o.frame.remove();running.delete(slug)} // left before it was built
  while(running.size>KEEP){const [slug,o]=[...running].filter(([s])=>s!==worlds[at].slug).sort((a,b)=>a[1].used-b[1].used)[0];o.frame.remove();running.delete(slug)}
  paint();
 }

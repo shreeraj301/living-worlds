@@ -1356,10 +1356,10 @@ function aim(elapsed){
 // ---- One picture: 64 colours, ink on the edges, a sky in flat steps
 const shelf=new Uint8Array(32*32*32*4)
 {const L=palette.map(lab),toLin=i=>{const v=i/31;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4},lin=Array.from({length:32},(_,i)=>toLin(i)),out=palette.map(h=>parseInt(h,16))
- for(let b=0;b<32;b++)for(let g=0;g<32;g++)for(let r=0;r<32;r++){
+ for(let b=0;b<32;b++){if(b%8===0)await breathe();for(let g=0;g<32;g++)for(let r=0;r<32;r++){
   const R=lin[r],Gg=lin[g],Bb=lin[b],l=Math.cbrt(.412221*R+.536333*Gg+.051446*Bb),m=Math.cbrt(.211903*R+.6807*Gg+.107397*Bb),q=Math.cbrt(.088302*R+.281719*Gg+.629979*Bb),x=.210454*l+.793618*m-.004072*q,y=1.977998*l-2.428592*m+.450594*q,z=.025904*l+.782772*m-.808676*q
   let best=9,at=0;for(let i=0;i<L.length;i++){const e=(x-L[i].x)**2+(y-L[i].y)**2+(z-L[i].z)**2;if(e<best){best=e;at=i}}
-  const o=(b*32*32+g*32+r)*4;shelf[o]=out[at]>>16;shelf[o+1]=out[at]>>8&255;shelf[o+2]=out[at]&255;shelf[o+3]=255}}
+  const o=(b*32*32+g*32+r)*4;shelf[o]=out[at]>>16;shelf[o+1]=out[at]>>8&255;shelf[o+2]=out[at]&255;shelf[o+3]=255}}}
 const shelfMap=new T.DataTexture(shelf,1024,32,T.RGBAFormat);shelfMap.needsUpdate=true
 // b*1024+g*32+r laid out as rows of 1024: x=g*32+r, y=b
 const post=new T.Scene(),flatCam=new T.OrthographicCamera(-1,1,1,-1,0,1),vec=n=>({value:n===2?new T.Vector2:n===3?new T.Vector3:new T.Vector4})

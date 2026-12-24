@@ -1323,7 +1323,7 @@ const EARTH=`#include <color_fragment>
 cmat.onBeforeCompile=s=>shape(s,false);cmat.customProgramCacheKey=()=>'tm-site'
 const coastMat=new T.MeshLambertMaterial();coastMat.onBeforeCompile=s=>shape(s);coastMat.customProgramCacheKey=()=>'tm-coast'
 const groundMat=new T.MeshLambertMaterial()
-const coast=createCoast({T,scene,mat:coastMat,groundMat,lit:glow,beamMat:glass,settle,shape,drifts,sky:AIR})
+const coast=await createCoast({T,scene,mat:coastMat,groundMat,lit:glow,beamMat:glass,settle,shape,drifts,sky:AIR})
 // Grass and trees on the island follow the seasons like the rest of the coast
 const greens={'#94b555':['#94b555','#84ab4e','#b3a04e','#a3aa8c'],'#7aa553':['#7aa553','#6d9a4a','#a08f46','#8f9a7c'],'#b4c464':['#b4c464','#a2bd58','#c7a853','#b3b494'],'#b6b664':['#b6b664','#adb35c','#c2a45c','#b5b194'],'#759f4f':['#759f4f','#67964a','#b08f42','#8e9b7d'],'#bbc55f':['#bbc55f','#a9bd56','#d2a748','#b8b592'],'#d7c461':['#d7c461','#c8c45c','#cf9a45','#c0b48e'],'#629b56':['#629b56','#568f4c','#a5823f','#839377'],'#557e47':['#557e47','#4b7a42','#86723c','#74836a'],'#81a951':['#81a951','#6f9d49','#7d9a4a','#93a58c'],'#4e9155':['#4e9155','#45884d','#4c8a50','#66897a']}
 const turf=[];{const e=base.instanceColor.array,q=new T.Color(),keys=Object.keys(greens).map(k=>[k,new T.Color(k)]);for(let i=0;i<base.count;i++){const hit=keys.find(([,c])=>abs(c.r-e[i*3])+abs(c.g-e[i*3+1])+abs(c.b-e[i*3+2])<.002);if(hit)turf.push([i,greens[hit[0]].map(c=>new T.Color(c))])}}

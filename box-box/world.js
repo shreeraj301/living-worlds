@@ -394,7 +394,7 @@ function size(){const box=$('scene'),d=min(devicePixelRatio||1,1.75);if(!box.cli
  lens.src.value=buffer.texture;lens.depthMap.value=buffer.depthTexture;lens.dims.value.set(rw,rh);lens.scale.value=O.raw?max(1,rw/w):1;lens.raw.value=+O.raw;const r=canvas.getBoundingClientRect();boxW=r.width||box.clientWidth;boxH=r.height||box.clientHeight;aspect=rw/rh}
 
 // ---- The hills. One height function makes the ground, the lake bed and what the track lies on.
-function createLand({T,scene,mat,lit,shape,settle,uni}){
+async function createLand({T,scene,mat,lit,shape,settle,uni}){
  let seed=7291
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),any=a=>a[floor(rand()*a.length)]
  const hash=(x,z)=>{let n=Math.imul(x|0,374761393)+Math.imul(z|0,668265263)|0;n=Math.imul(n^n>>>13,1274126177);return ((n^n>>>16)>>>0)/4294967296}
@@ -404,11 +404,12 @@ function createLand({T,scene,mat,lit,shape,settle,uni}){
  // The floating island holds the whole circuit. This is its edge, walked once round and rounded off.
  const EDGE=(()=>{let p=[[-48,27.4],[-12,28.4],[42,27],[55,20],[60,4],[59,-22],[61,-44],[53,-61],[34,-66],[8,-67],[-10,-71],[-36,-74],[-55,-71],[-68,-60],[-72,-42],[-70,-20],[-72,0],[-64,16]];for(let k=0;k<3;k++)p=p.flatMap((a,i)=>{const c=p[(i+1)%p.length];return [[mix(a[0],c[0],.25),mix(a[1],c[1],.25)],[mix(a[0],c[0],.75),mix(a[1],c[1],.75)]]});return p.map(([x,z],i)=>{const q=(noise(x*.13+7,z*.13)-.5)*3.2;return [x*(1+q/70),z*(1+q/60)]})})()
  function coast(x,z){let d=1e9,inside=false;for(let i=0,j=EDGE.length-1;i<EDGE.length;j=i++){const [a,b]=EDGE[j],p=EDGE[i][0]-a,q=EDGE[i][1]-b,k=cl(((x-a)*p+(z-b)*q)/(p*p+q*q));d=min(d,(x-a-k*p)**2+(z-b-k*q)**2);if(b>z!==EDGE[i][1]>z&&x<a+(z-b)/q*p)inside=!inside}return sqrt(d)*(inside?-1:1)}
+ await breathe()
  const coastMap=(()=>{const w=178,h=166,px=new Uint8Array(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++)px[(j*w+i)*4]=round(cl(coast(i-91.5,j-91.5)/24+.5)*255);const t=new T.DataTexture(px,w,h);t.magFilter=T.LinearFilter;t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})()
 
  // Distance to the track, and how high the track is around there, on a one unit grid
  const G={x0:-76,z0:-84,w:152,h:120},near=new Float32Array(G.w*G.h),high=new Float32Array(G.w*G.h)
- for(let j=0;j<G.h;j++)for(let i=0;i<G.w;i++){const x=G.x0+i,z=G.z0+j;let best=1e9,sum=0,w=0;for(let k=0;k<TR.n;k+=3){const d=(TR.x[k]-x)**2+(TR.z[k]-z)**2;if(d<best)best=d;const q=1/(d+1.5)**3;w+=q;sum+=q*TR.y[k]}near[j*G.w+i]=sqrt(best);high[j*G.w+i]=sum/w}
+ for(let j=0;j<G.h;j++){if(j%40===0)await breathe();for(let i=0;i<G.w;i++){const x=G.x0+i,z=G.z0+j;let best=1e9,sum=0,w=0;for(let k=0;k<TR.n;k+=3){const d=(TR.x[k]-x)**2+(TR.z[k]-z)**2;if(d<best)best=d;const q=1/(d+1.5)**3;w+=q;sum+=q*TR.y[k]}near[j*G.w+i]=sqrt(best);high[j*G.w+i]=sum/w}}
  const read=(a,x,z)=>{const u=cl(x-G.x0,0,G.w-1.01),v=cl(z-G.z0,0,G.h-1.01),i=floor(u),j=floor(v),p=j*G.w+i;return mix(mix(a[p],a[p+1],u-i),mix(a[p+G.w],a[p+G.w+1],u-i),v-j)}
  const inGrid=(x,z)=>x>G.x0&&x<G.x0+G.w-1&&z>G.z0&&z<G.z0+G.h-1
  const toTrack=(x,z)=>inGrid(x,z)?read(near,x,z):40
@@ -483,12 +484,13 @@ function createLand({T,scene,mat,lit,shape,settle,uni}){
 
  // ---- The ground, one sheet that is fine nearby and coarse far away. It is painted in squares, see EARTH.
  const sheetMat=new T.MeshLambertMaterial(),sheets=[],NEARBY=[-92,86,-92,74]
- function sheet(x0,x1,z0,z1,step,texel,hole,drop){
+ async function sheet(x0,x1,z0,z1,step,texel,hole,drop){
+  await breathe()
   const nx=round((x1-x0)/step)+1,nz=round((z1-z0)/step)+1,pos=new Float32Array(nx*nz*3),idx=[]
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*step,z=z0+j*step,e=(j*nx+i)*3;pos[e]=x;pos[e+1]=ground(x,z).h-drop;pos[e+2]=z}
   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,x=x0+i*step,z=z0+j*step;if(hole&&x>hole[0]&&x+step<hole[1]&&z>hole[2]&&z+step<hole[3])continue;idx.push(a,a+nx,a+1,a+1,a+nx,a+nx+1)}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals()
-  const w=Math.ceil((x1-x0)/texel),h=Math.ceil((z1-z0)/texel),px=new Uint8Array(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const x=x0+(i+.5)*texel,z=z0+(j+.5)*texel,g=ground(x,z);px[(j*w+i)*4]=(!hole&&g.d<8.4&&gravel(x,z,g.d)?7:g.k)*18;px[(j*w+i)*4+1]=cl(g.d/20)*255;px[(j*w+i)*4+2]=g.id*255}
+  const w=Math.ceil((x1-x0)/texel),h=Math.ceil((z1-z0)/texel),px=new Uint8Array(w*h*4);for(let j=0;j<h;j++){if(j%90===0)await breathe();for(let i=0;i<w;i++){const x=x0+(i+.5)*texel,z=z0+(j+.5)*texel,g=ground(x,z);px[(j*w+i)*4]=(!hole&&g.d<8.4&&gravel(x,z,g.d)?7:g.k)*18;px[(j*w+i)*4+1]=cl(g.d/20)*255;px[(j*w+i)*4+2]=g.id*255}}
   const tex=new T.DataTexture(px,w,h);tex.needsUpdate=true;const m=new T.Mesh(geo,sheetMat);m.receiveShadow=true;m.frustumCulled=false
   m.onBeforeRender=()=>{sheetU.uKind.value=tex;sheetU.uSpan.value.set(x0,z0,w*texel,h*texel);sheetMat.uniformsNeedUpdate=true};(hole?land:scene).add(m);sheets.push(m)}
  const sheetU=uni({uKind:null,uSpan:new T.Vector4(),uTone:earth.map(()=>new T.Color()),uSnowed:0,uOnly:0})
@@ -511,7 +513,7 @@ function createLand({T,scene,mat,lit,shape,settle,uni}){
   if(uSnowed>.01){float m=.5+.42*(n-.5)*2.+.24*(w-.5);m=min(m,.76);if(k==0&&off<4.4)m+=.3;if(k==8)m=.62+.5*(w-.5);vec3 snow=n>.60?vec3(.84,.89,.95):n>.44?vec3(.75,.80,.92):vec3(.65,.71,.87);if(w>.66)snow*=.95;if(k==3||k==4||k==6)snow*=.92+.10*step(0.,sin(g.x*2.));if(k==8)snow*=vec3(.80,.84,.88);c=mix(c,snow,smoothstep(m-.10,m+.10,uSnowed*1.2)*.95);}
   diffuseColor.rgb=c;}`
  sheetMat.onBeforeCompile=s=>{Object.assign(s.uniforms,sheetU);shape(s,true);s.fragmentShader='uniform sampler2D uKind;uniform vec4 uSpan;uniform vec3 uTone[14];uniform float uSnowed,uOnly;\n'+s.fragmentShader.replace('#include <color_fragment>',EARTH)};sheetMat.customProgramCacheKey=()=>'bb-sheet'
- sheet(...NEARBY,1.6,.5,null,0);sheet(-262,256.4,-262,210,5.4,1.8,[NEARBY[0]+6,NEARBY[1]-6,NEARBY[2]+6,NEARBY[3]-6],.15)
+ await sheet(...NEARBY,1.6,.5,null,0);await sheet(-262,256.4,-262,210,5.4,1.8,[NEARBY[0]+6,NEARBY[1]-6,NEARBY[2]+6,NEARBY[3]-6],.15)
  const under=sheets[0]
 
  // ---- Tarmac: the lap, the pit lane and the short link, painted along their length
@@ -548,6 +550,7 @@ function createLand({T,scene,mat,lit,shape,settle,uni}){
  ribbon(98,i=>{const x=-24.5+i*.5,z=laneZ(x,99),d=laneZ(x+.3,99)-laneZ(x-.3,99);return {x,y:.115,z,a:atan2(-d,.6),k:0,s:x,part:1}},1.95,scene)
 
  // ---- The lake and the river. One water, moved in the shader, deep in the middle and pale at the edge.
+ await breathe()
  const LB=[-134,-42,-54,142],ltex=(()=>{const w=184,h=392,px=new Uint8Array(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++){const g=ground(LB[0]+(i+.5)*.5,LB[2]+(j+.5)*.5);px[(j*w+i)*4]=g.shore<1.4?cl((WL-g.h)/2.4+.2)*255:0}const t=new T.DataTexture(px,w,h);t.magFilter=T.LinearFilter;t.minFilter=T.LinearFilter;t.needsUpdate=true;return t})()
  const waterU=uni({uBed:ltex,uBox:new T.Vector4(LB[0],LB[2],92,196),uIce:0,uDrops:0}),waterMat=new T.MeshLambertMaterial()
  waterMat.onBeforeCompile=s=>{Object.assign(s.uniforms,waterU);shape(s,true)
@@ -565,6 +568,7 @@ function createLand({T,scene,mat,lit,shape,settle,uni}){
  // ---- What grows
  b=wild
  const busy=[[-52,-46,-9,9],[13,36,-47,-38],[20,30,-41,-30],[-13,7,-47,-25]],clearAt=(x,z)=>!busy.some(([a,c,d,e])=>x>a&&x<c&&z>d&&z<e)
+ await breathe()
  for(let X=NEARBY[0];X<NEARBY[1];X+=1.9)for(let Z=NEARBY[2];Z<NEARBY[3];Z+=1.9){
   const x=X+rand()*1.6,z=Z+rand()*1.6,g=ground(x,z),{h,k,d,edge,shore,rd,ln}=g;if(g.isle<1.4||shore<.5||d<6.6||rd<4||ln<3||!clearAt(x,z))continue
   const q=rand();if(k===2){if(q<.52)(q<.17?round1:pine)(x,z,2.6+rand()*3.2,h)}
@@ -692,10 +696,12 @@ function createLand({T,scene,mat,lit,shape,settle,uni}){
  for(let i=0;i<150;i++){const x=-43+rand()*86,z=-24+rand()*48,d=toTrack(x,z);if(plate(x,z)>-1.2||abs(z+14)<4.4&&abs(x)<24||abs(x)<24.5&&z>-11.6&&z<26)continue;const inside=hypot(max(abs(x)-25,0),z)<14;if(d<(inside?5:5.6)||!inside&&d<8.8&&abs(x)>25)continue;plant(rand()<.45?round1:pine,x,z,2+rand()*1.9)}
 
  // ---- Light at night, as one small picture: 0 dark, 255 full
+ await breathe()
  const LM={x0:-92,z0:-92,w:178,h:166},lightMap=(()=>{const px=new Uint8Array(LM.w*LM.h*4);for(let j=0;j<LM.h;j++)for(let i=0;i<LM.w;i++){const x=LM.x0+i+.5,z=LM.z0+j+.5;let v=0,g=0;for(const [n,[u,w,r,k]] of pools.entries()){const d=(u-x)**2+(w-z)**2;if(d<r*r){const q=k*(1-sqrt(d)/r)**.7;if(q>v){v=q;g=hash(n*7,31)}}}px[(j*LM.w+i)*4]=cl(v)*255;px[(j*LM.w+i)*4+1]=g*255}const t=new T.DataTexture(px,LM.w,LM.h);t.needsUpdate=true;return t})()
 
  // ---- What stands on the island comes first in its set, so the home page draws just that
  const onIsle=new Map()
+ await breathe()
  for(const [m,k] of [[wild,'wild'],[built,null]]){const A=m.instanceMatrix.array,C=m.instanceColor.array,n=m.count,at0=arr(n,i=>i),inside=at0.map(i=>{const x=A[i*16+12],z=A[i*16+14];return coast(x,z)<-1.1&&!(x>51&&z>-10&&z<20&&k!=='wild')}),order=[...at0.filter(i=>inside[i]),...at0.filter(i=>!inside[i])],a=A.slice(0,n*16),c=C.slice(0,n*3),was=k&&kinds[k],next=[]
   order.forEach((i,j)=>{A.set(a.subarray(i*16,i*16+16),j*16);C.set(c.subarray(i*3,i*3+3),j*3);if(was&&was[i])next[j]=was[i]});if(k)kinds[k]=next;onIsle.set(m,[inside.filter(Boolean).length,n])}
  // Moving things: whatever is over the edge is dropped before it is drawn
@@ -744,7 +750,7 @@ function createLand({T,scene,mat,lit,shape,settle,uni}){
 const mat=new T.MeshLambertMaterial(),shine=new T.MeshBasicMaterial();mat.onBeforeCompile=s=>shape(s,false);mat.customProgramCacheKey=()=>'bb-site'
 shine.onBeforeCompile=s=>{s.uniforms.uDark=DARK;s.uniforms.uClip=AIR.uClip;s.uniforms.uCoast=AIR.uCoast;s.uniforms.uCut=CUT;s.vertexShader='attribute float aOn;uniform float uDark,uClip,uCut;\n'+COASTAL+s.vertexShader.replace('#include <begin_vertex>','#include <begin_vertex>\n#ifdef USE_INSTANCING\ntransformed*=step(mod(aOn,10.),uDark);if(aOn>9.&&uCut>.5)transformed*=0.;if(uClip>.5&&coast(instanceMatrix[3].xz)>-.4)transformed*=0.;\n#endif')};shine.customProgramCacheKey=()=>'bb-lamps'
 const DARK={value:0},CUT={value:0},hot=new T.MeshBasicMaterial()
-const country=createLand({T,scene,mat,lit:shine,shape,settle,uni})
+const country=await createLand({T,scene,mat,lit:shine,shape,settle,uni})
 AIR.uGlow.value=country.lightMap;AIR.uCoast.value=country.coastMap;AIR.uGrid.value.set(country.LM.x0,country.LM.z0,country.LM.w,country.LM.h)
 const {box,pose,free,letters,lamp,stand,fan,batch}=country,cut=country.cut,use=m=>{cut.on=m===tops;country.use(m)}
 const wallAt=(x,z)=>[7.55-(z+22)*.021,-(x-1)*.043]

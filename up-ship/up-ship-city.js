@@ -5,7 +5,17 @@ export const G=-44
 // The city is drawn a little smaller than the port, so that you feel how far down it is.
 // Everything in this file is in city measure. real() turns a place into world measure.
 export const K=.72,real=(x,y,z,out)=>out.set(x*K,G+(y-G)*K,z*K)
-export function createCity({T,scene,settle,air}){
+// For every cell: the nearest point of the river, how far its bank is, and which side of it the cell lies on.
+// River points are one apart, so a point that is k too far away lets the next k be skipped. It stands on its own because it runs a quarter of a million times.
+function riverMap(river,rd,side,near,N,CELL,R,from,to){
+ const xs=Float64Array.from(river.xs),zs=Float64Array.from(river.zs),n=river.n
+ for(let j=from,q=0;j<to;j++)for(let i=0;i<N;i++){
+  const x=(i+.5)*CELL-R,z=(j+.5)*CELL-R;let a=xs[q]-x,c=zs[q]-z,b=a*a+c*c+1e-6,r=Math.sqrt(b)
+  for(let k=0;k<n;){a=xs[k]-x;c=zs[k]-z;const d=a*a+c*c;if(d<b){b=d;q=k;r=Math.sqrt(b);k++}else{const s=Math.sqrt(d)-r-1|0;k+=s>1?s:1}}
+  const l=Math.min(q,n-2),t=(x-xs[q])*(zs[l+1]-zs[l])-(z-zs[q])*(xs[l+1]-xs[l]),e=j*N+i
+  rd[e]=(b<4e3?Math.abs(t):r)-river.w[q];side[e]=t>0?1:-1;near[e]=q}
+}
+export async function createCity({T,scene,settle,air}){
  const {sin,cos,abs,max,min,floor,ceil,round,hypot,atan2,sqrt,PI}=Math,TAU=PI*2
  let seedling=90417
  const rnd=()=>((seedling=Math.imul(1664525,seedling)+1013904223>>>0)/4294967296),pick=a=>a[floor(rnd()*a.length)],sat=x=>x<0?0:x>1?1:x,ease=x=>(x=sat(x),x*x*(3-2*x)),mix=(a,b,k)=>a+(b-a)*k,mod=(a,b)=>((a%b)+b)%b
@@ -35,13 +45,7 @@ export function createCity({T,scene,settle,air}){
  const cellAt=x=>(x+R)/CELL-.5
  const read=(f,x,z)=>{const a=min(max(cellAt(x),0),N-1.001),b=min(max(cellAt(z),0),N-1.001),i=floor(a),j=floor(b),u=a-i,v=b-j,k=j*N+i;return (f[k]*(1-u)+f[k+1]*u)*(1-v)+(f[k+N]*(1-u)+f[k+N+1]*u)*v}
  const cellOf=(x,z)=>min(N-1,max(0,floor((z+R)/CELL)))*N+min(N-1,max(0,floor((x+R)/CELL)))
- {const B=5,list=[]
-  for(let J=0;J<N;J+=B)for(let I=0;I<N;I+=B){
-   const X=(I+B/2)*CELL-R,Z=(J+B/2)*CELL-R;let m=1e9;list.length=0
-   for(let i=0;i<river.n;i+=2){const d=hypot(river.xs[i]-X,river.zs[i]-Z);if(d<m)m=d}
-   for(let i=0;i<river.n;i++)if(hypot(river.xs[i]-X,river.zs[i]-Z)<m+10)list.push(i)
-   for(let j=J;j<J+B;j++)for(let i=I;i<I+B;i++){const x=(i+.5)*CELL-R,z=(j+.5)*CELL-R;let b=1e9,q=0;for(const k of list){const a=river.xs[k]-x,c=river.zs[k]-z,d=a*a+c*c;if(d<b){b=d;q=k}}
-    const l=min(q,river.n-2),tx=river.xs[l+1]-river.xs[l],tz=river.zs[l+1]-river.zs[l],t=(x-river.xs[q])*tz-(z-river.zs[q])*tx,k=j*N+i;rd[k]=(b<4e3?abs(t):sqrt(b))-river.w[q];side[k]=t>0?1:-1;near[k]=q}}}
+ for(let j=0;j<N;j+=120){await breathe();riverMap(river,rd,side,near,N,CELL,R,j,j+120)}
  function stamp(f,line,hw,reach=9){
   for(let s=0;s<line.n-1;s++){const x=line.xs[s],z=line.zs[s],X=line.xs[s+1]-x,Z=line.zs[s+1]-z,L=X*X+Z*Z
    for(let j=max(0,floor(cellAt(z-reach)));j<=min(N-1,ceil(cellAt(z+reach)));j++)for(let i=max(0,floor(cellAt(x-reach)));i<=min(N-1,ceil(cellAt(x+reach)));i++){
@@ -55,6 +59,7 @@ export function createCity({T,scene,settle,air}){
  // Places kept free of streets: x0, z0, x1, z1
  const keep=[[-1.6,-80,20,-60],[-44,-8,-10,27],[66,-46,112,-12],[146,-12,226,48],[-97,-46,-58,-25],[-99,-15,-58,42]],kept=(x,z,m=0)=>keep.some(k=>x>k[0]-m&&x<k[2]+m&&z>k[1]-m&&z<k[3]+m)
  const spots={station:[-76,-104],hall:[-55,-122.5],church:[-14.6,-129]},byLandmark=(x,z)=>Object.values(spots).some(p=>hypot(x-p[0],z-p[1])<14.5)
+ await breathe()
  // ---- Streets
  const roads=[],BANK=5.4
  function road(p,hw,kind,step){const o=p.xs?p:even(p,step);if(o.n<4)return null;o.hw=hw;o.kind=kind;roads.push(o);stamp(ro,o,hw);return o}
@@ -79,12 +84,12 @@ export function createCity({T,scene,settle,air}){
  // ---- What lies where, half a step finer. It holds the kind of ground, a tint, and how high something stands.
  const HALF=.625,M=960,kind=new Uint8Array(M*M*2),tall=new Uint8Array(M*M),occ=new Uint8Array(M*M),half=v=>floor((v+R)/HALF)
  const KIND={yard:0,garden:1,plaza:2,park:3,gravel:4,meadow:5,wood:6,field:7,crop:8,dock:9,patch:10,path:11}
- for(let j=0;j<M;j++)for(let i=0;i<M;i++){
+ for(let j=0;j<M;j++){if(j%160===0)await breathe();for(let i=0;i<M;i++){
   const x=(i+.5)*HALF-R,z=(j+.5)*HALF-R,e=j*M+i,n=noise(x*.05+20,z*.05),f=noise(x*.021+60,z*.021),r=hypot(x*.97+4,z)+noise(x*.018+7,z*.018)*26-13;let k
   if(r>230)k=f>.6?KIND.wood:f<.36?(floor(x/13+n)+floor(z/13)&1?KIND.field:KIND.crop):KIND.meadow
   else k=read(ra,x,z)<3.2?KIND.gravel:!inner(x,z)&&read(rd,x,z)>58||n>(inner(x,z)?.46:.34)?KIND.garden:KIND.yard
   kind[e*2]=k;kind[e*2+1]=hash(i>>2,j>>2)*255
- }
+ }}
  function lay(x0,z0,x1,z1,k,on=true){for(let j=max(0,half(z0));j<=min(M-1,half(z1));j++)for(let i=max(0,half(x0));i<=min(M-1,half(x1));i++){const e=j*M+i,x=(i+.5)*HALF-R,z=(j+.5)*HALF-R;if(read(ro,x,z)>.3&&read(rd,x,z)>1.4){kind[e*2]=k;if(on)occ[e]=1}}}
  function disc(x,z,r,k,on=true){for(let j=half(z-r);j<=half(z+r);j++)for(let i=half(x-r);i<=half(x+r);i++){const X=(i+.5)*HALF-R,Z=(j+.5)*HALF-R;if(hypot(X-x,Z-z)<r&&read(ro,X,Z)>.3&&read(rd,X,Z)>1.4){const e=j*M+i;kind[e*2]=k;if(on)occ[e]=1}}}
  const taken=(x,z)=>{const e=half(z)*M+half(x);return occ[e]===undefined||occ[e]>0}
@@ -92,6 +97,7 @@ export function createCity({T,scene,settle,air}){
  function fits(x,z,a,w,d,gap=1.25){const c=cos(a),s=sin(a),nx=ceil(w/.7),nz=ceil(d/.7);if(hypot(x,z)>246)return false;for(let i=0;i<=nx;i++)for(let j=0;j<=nz;j++){const u=(i/nx-.5)*w,v=(j/nz-.5)*d,X=x+u*c+v*s,Z=z-u*s+v*c;if(taken(X,Z)||read(ro,X,Z)<gap||read(rd,X,Z)<2.8||read(ra,X,Z)<3)return false}return true}
  function claim(x,z,a,w,d,h){const c=cos(a),s=sin(a),r=hypot(w,d)/2+HALF;for(let j=half(z-r);j<=half(z+r);j++)for(let i=half(x-r);i<=half(x+r);i++){const X=(i+.5)*HALF-R-x,Z=(j+.5)*HALF-R-z,u=X*c-Z*s,v=X*s+Z*c;if(abs(u)<w/2+.2&&abs(v)<d/2+.2){const e=j*M+i;occ[e]=2;tall[e]=max(tall[e],min(255,h*6))}}}
 
+ await breathe()
  // ---- Pouring triangles
  const bags=new Map,SQUARE=46
  const bagAt=(x,z)=>{const k=floor((x+R)/SQUARE)*64+floor((z+R)/SQUARE);let b=bags.get(k);if(!b)bags.set(k,b={n:0,m:0,cap:2048,pos:new Float32Array(6144),nor:new Int8Array(8192),col:new Uint8Array(8192),uv:new Int16Array(4096),kin:new Uint8Array(8192),mid:new Int16Array(4096),idx:new Uint32Array(3072)});return b}
@@ -197,6 +203,7 @@ export function createCity({T,scene,settle,air}){
    raise(what,x,z,a,w,d,f);u+=w+(what==='villa'?2.6+rnd()*3:what==='tower'?4+rnd()*4:what==='works'?1.4:rnd()<.12?1.6:.02);left--}}
  }
 
+ await breathe()
  // ---- Landmarks, each in its own place
  const places=[]
  // Market hall with a glass vault, and stalls along its south side
@@ -279,6 +286,7 @@ export function createCity({T,scene,settle,air}){
   if(b.kind==='steel')for(const s of [-1,1]){let p;for(let j=0;j<=12;j++){const t=-b.w-.6+(2*b.w+1.2)*j/12,q=[y(t)+.3+3.6*sin(PI*j/12),t];if(p){bar(s*(h+.1),p[0],p[1],s*(h+.1),q[0],q[1],.36,rim);if(j<12)bar(s*(h+.1),q[0],q[1],s*(h+.1),y(t),t,.16,rim)}p=q}}
  }
 
+ await breathe()
  // ---- Now the houses line the streets, quays and avenues first
  for(const r of [ringRoad,...quayIn,...quayOut,...roads.filter(r=>r.kind==='street')])if(r)line(r)
  // Small landmarks look for a yard of their own
@@ -286,6 +294,7 @@ export function createCity({T,scene,settle,air}){
  seek(7,3.6,3.6,(x,z)=>district(x,z)!=='edge',()=>{for(const a of [-1,1])for(const b of [-1,1])bar(a*1.4,0,b*1.4,a*.9,6,b*.9,.28,iron);for(const y of [2.6,4.6])block(0,y,0,2.4,.14,2.4,iron);tube(0,6,0,1.9,2.6,pick([0xc8553a,0x3f8f86,0xe2cfa6]),P.seam,10);tube(0,8.6,0,2.1,1.3,0x5a5f70,0,10,1,.1,-1)})
  seek(6,4.6,9.4,()=>true,()=>{const c=0xefe0c0,r=pick([0x4f6b78,0xb8492f]);block(0,0,-1,3.8,3.2,7,c,P.stone,1,-1);gable(0,3.2,-1,4.2,1.9,7.3,r,c,true);block(0,0,3.4,2,6.4,2,c,P.stone,3,-1);hip(0,6.4,3.4,2.2,3.6,2.2,r,P.tile,0);bar(0,9.9,3.4,0,11,3.4,.12,0xf5c04a)})
  // Yards: trees, sheds, washing, vegetable beds
+ await breathe()
  for(let i=0;i<17000;i++){
   const a=rnd()*TAU,r=sqrt(rnd())*244,x=cos(a)*r,z=sin(a)*r;if(kept(x,z)||!fits(x,z,0,1.5,1.5,1.35))continue
   const q=rnd(),e=half(z)*M+half(x)
@@ -318,6 +327,7 @@ export function createCity({T,scene,settle,air}){
  for(let i=0;i<900;i++){const a=rnd()*TAU,r=236+rnd()*60,x=cos(a)*r,z=sin(a)*r,h=hill(x,z);if(wet(x,z)<8||r>297)continue;const k=kind[(half(z)*M+half(x))*2];if(k===KIND.wood)for(let j=0;j<3;j++)tree(x+(rnd()-.5)*6,z+(rnd()-.5)*6,4+rnd()*3.4,h-.5,rnd()<.5?3:floor(rnd()*3));else if(k===KIND.meadow&&rnd()<.4){stand(x,z,floor(rnd()*4)*PI/2,G+h-.3);make.villa(3.6,3.4,2);claim(x,z,0,3.6,3.4,4)}}
  for(let i=0;i<300;i++){const a=mix(-2.5,.5,rnd()),r=212+rnd()*34,x=cos(a)*r,z=sin(a)*r;if(wet(x,z)<10||read(ro,x,z)<1.4||taken(x,z))continue;const w=5+rnd()*5,d=5+rnd()*4,h=5+rnd()*13*ease(1-abs(a+1)/1.4);if(!fits(x,z,0,w,d))continue;stand(x,z,0,G+hill(x,z)-.3);block(0,0,0,w,h,d,pick([0xc9a98a,0xb9a79c,0xd9c3a0,0xa88a82]),P.glass,round(h/1.4),P.roof,0xa79c8e);claim(x,z,0,w,d,h)}
 
+ await breathe()
  // ---- Lamps throw light on the ground, on walls and on the water
  const glow=field(0);for(const [x,z,k] of lampAt){const r=4.4;for(let j=max(0,floor(cellAt(z-r)));j<=min(N-1,ceil(cellAt(z+r)));j++)for(let i=max(0,floor(cellAt(x-r)));i<=min(N-1,ceil(cellAt(x+r)));i++){const d=hypot((i+.5)*CELL-R-x,(j+.5)*CELL-R-z),e=j*N+i;glow[e]=min(1,glow[e]+k*sat(1-d/r)**1.4*.85)}}
 
@@ -447,6 +457,7 @@ void main(){
  if(uMist>.01)o=mix(o,uMistCol,uMist*(river<34.?1.-river/34.:0.)*.8*floor(smoothstep(.44,.80,ns(p*vec2(.035,.05)+uDrift*.6)+.14*m)*3.+.5)/3.);
  gl_FragColor=vec4(away(o,vD+(ns(p*.03+9.)-.5)*34.,1.),1.);}`})
  ground.fragmentShader=ground.fragmentShader.replaceAll('uSnowy','uSnow')
+ await breathe()
  // ---- The river: one ribbon that knows how far along and how far across it is
  const wave=new T.ShaderMaterial({uniforms:{...uniforms},vertexShader:REAL+`attribute vec3 flow;varying vec3 vW,vS;varying float vD;void main(){vW=position;vS=flow;vec4 v=viewMatrix*vec4(real(position),1.);vD=-v.z;gl_Position=projectionMatrix*v;}`,fragmentShader:`precision highp float;precision highp int;
 varying vec3 vW,vS;varying float vD;uniform vec2 uWay;uniform float uSlope,uRain,uIce,uWind;uniform vec3 uMoonDir;`+COMMON+`
@@ -494,6 +505,7 @@ void main(){
  const dressed=coats.map(([lay,f],i)=>{const m=f.material,first=m.onBeforeCompile;m.uniforms=[wall,ground][i].uniforms;m.onBeforeCompile=s=>{first(s);s.fragmentShader=whole(s.fragmentShader,i)};m.customProgramCacheKey=()=>'us-city-'+i;return m})
  sheet.material=dressed[1];land.add(sheet,stream)
 
+ await breathe()
  // ---- Everything that moves. Drawn again each frame from a few hundred boxes.
  const cube=new T.BoxGeometry
  const skin=lampy=>new T.ShaderMaterial({uniforms:{...uniforms},vertexShader:REAL+`attribute vec4 tone;varying vec3 vW,vN,vC;flat varying float vD;
@@ -547,8 +559,10 @@ void main(){vec3 c=vC*vC,n=normalize(vN);vec3 o=lit(c,n,sunlight(vW))+blaze(c,vW
    v.now+=max(-dt*7,min(dt*3,want-v.now));v.s+=v.now*dt;if(v.s>=p.len)v.s-=p.len}
  }
  let count=0
+ await breathe()
  for(const b of bags.values()){const g=new T.BufferGeometry,n=b.n;g.setAttribute('position',new T.BufferAttribute(b.pos.slice(0,n*3),3));g.setAttribute('normal',new T.BufferAttribute(b.nor.slice(0,n*4),4,true));g.setAttribute('tone',new T.BufferAttribute(b.col.slice(0,n*4),4,true));g.setAttribute('fuv',new T.BufferAttribute(b.uv.slice(0,n*2),2));g.setAttribute('mid',new T.BufferAttribute(b.mid.slice(0,n*2),2));g.setAttribute('kin',new T.BufferAttribute(b.kin.slice(0,n*4),4));g.setIndex(new T.BufferAttribute(b.idx.slice(0,b.m),1));g.computeBoundingSphere();const o=g.boundingSphere;real(o.center.x,o.center.y,o.center.z,o.center);o.radius*=K;land.add(new T.Mesh(g,dressed[0]));count+=b.m/3}
  bags.clear()
+ await breathe()
  const spotOn=(p,s)=>p.at(p.loop?mod(s,p.len):s)
  function drawTraffic(w){
   for(const v of vehicles){

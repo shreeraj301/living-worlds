@@ -5,6 +5,8 @@ const $=s=>document.querySelector(s),up=m=>parent.postMessage({world:root.datase
 if(embedded)root.classList.add('preview');
 // The home page shows the floating island. The land around it appears once someone steps inside.
 window.roaming=()=>!root.classList.contains('preview');
+// Building a world takes a while. Waiting on this between two steps lets the page answer the mouse.
+window.breathe=()=>new Promise(r=>setTimeout(r));
 
 // The engines draw through requestAnimationFrame. Holding those callbacks puts a world to sleep.
 let asleep=false,held=[];const raf=window.requestAnimationFrame.bind(window);

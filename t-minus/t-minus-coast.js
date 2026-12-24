@@ -1,5 +1,5 @@
 // T Minus, the launch coast: one height function makes the land, the sea bed and the shore the sea follows.
-export function createCoast({T,scene,mat,groundMat,lit,beamMat,settle,shape,drifts,sky}){
+export async function createCoast({T,scene,mat,groundMat,lit,beamMat,settle,shape,drifts,sky}){
  const {sin,cos,abs,max,min,floor,hypot,atan2,sqrt,PI}=Math,tau=PI*2
  let seed=4177
  const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296),pick=a=>a[floor(rand()*a.length)],sat=x=>x<0?0:x>1?1:x,ease=x=>(x=sat(x),x*x*(3-2*x)),mix=(a,b,k)=>a+(b-a)*k
@@ -103,16 +103,16 @@ export function createCoast({T,scene,mat,groundMat,lit,beamMat,settle,shape,drif
  // ---- The ground: one smooth sheet from the sea bed to the hills, fine near the island and coarse far away.
  // What grows where is read from a small picture, so sand, grass and fields meet in clean pixels.
  const near=[-131,78,-128,86],sheets=[]
- function sheet(x0,x1,z0,z1,step,texel,hole,drop){
+ async function sheet(x0,x1,z0,z1,step,texel,hole,drop){
   const nx=Math.round((x1-x0)/step)+1,nz=Math.round((z1-z0)/step)+1,pos=new Float32Array(nx*nz*3),idx=[]
   for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){const x=x0+i*step,z=z0+j*step,g=ground(x,z),e=(j*nx+i)*3;pos[e]=x;pos[e+1]=(g.isle<.8?min(g.h,-1.6):g.h)-drop;pos[e+2]=z}
   for(let j=0;j<nz-1;j++)for(let i=0;i<nx-1;i++){const a=j*nx+i,q=a+1,c=a+nx,d=c+1;if(max(pos[a*3+1],pos[q*3+1],pos[c*3+1],pos[d*3+1])<-1.45)continue;const x=pos[a*3],z=pos[a*3+2];if(hole&&x>hole[0]&&x+step<hole[1]&&z>hole[2]&&z+step<hole[3])continue;idx.push(a,c,q,q,c,d)}
   const geo=new T.BufferGeometry();geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setIndex(idx);geo.computeVertexNormals()
-  const w=Math.ceil((x1-x0)/texel),h=Math.ceil((z1-z0)/texel),px=new Uint8Array(w*h*4);for(let j=0;j<h;j++)for(let i=0;i<w;i++)px[(j*w+i)*4]=ground(x0+(i+.5)*texel,z0+(j+.5)*texel).k*20
+  const w=Math.ceil((x1-x0)/texel),h=Math.ceil((z1-z0)/texel),px=new Uint8Array(w*h*4);for(let j=0;j<h;j++){if(j%90===0)await breathe();for(let i=0;i<w;i++)px[(j*w+i)*4]=ground(x0+(i+.5)*texel,z0+(j+.5)*texel).k*20}
   const tex=new T.DataTexture(px,w,h);tex.needsUpdate=true
   sheets.push([new T.Mesh(geo,groundMat),{value:tex},{value:new T.Vector4(x0,z0,w*texel,h*texel)}])
  }
- sheet(...near,1.7,.5,null,0);sheet(-270,200.1,-262,180,5.1,1.7,[near[0]+6,near[1]-6,near[2]+6,near[3]-6],.12)
+ await sheet(...near,1.7,.5,null,0);await sheet(-270,200.1,-262,180,5.1,1.7,[near[0]+6,near[1]-6,near[2]+6,near[3]-6],.12)
 
  // What stands on it, square by square
  function plant(X,Z,s){
@@ -237,7 +237,7 @@ export function createCoast({T,scene,mat,groundMat,lit,beamMat,settle,shape,drif
 
  // ---- One sea
  const SIDE=480,TX=384,bytes=new Uint8Array(TX*TX*4)
- for(let j=0;j<TX;j++)for(let i=0;i<TX;i++){const g=ground((i+.5)/TX*SIDE-SIDE/2,(j+.5)/TX*SIDE-SIDE/2),e=(j*TX+i)*4;bytes[e]=sat((g.h+7)/8.5)*255;bytes[e+1]=g.open*255;bytes[e+2]=sat(-g.m/60)*255;bytes[e+3]=255}
+ for(let j=0;j<TX;j++){if(j%130===0)await breathe();for(let i=0;i<TX;i++){const g=ground((i+.5)/TX*SIDE-SIDE/2,(j+.5)/TX*SIDE-SIDE/2),e=(j*TX+i)*4;bytes[e]=sat((g.h+7)/8.5)*255;bytes[e+1]=g.open*255;bytes[e+2]=sat(-g.m/60)*255;bytes[e+3]=255}}
  const map=new T.DataTexture(bytes,TX,TX);map.magFilter=map.minFilter=T.LinearFilter;map.needsUpdate=true
  const water=new T.Mesh(new T.PlaneGeometry(2400,2400).rotateX(-PI/2),new T.ShaderMaterial({uniforms:{...sky,uMap:{value:map}},vertexShader:`varying vec3 vW;varying float vD;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;vec4 v=viewMatrix*w;vD=-v.z;gl_Position=projectionMatrix*v;}`,fragmentShader:SEA}))
  water.frustumCulled=false;scene.add(water)
