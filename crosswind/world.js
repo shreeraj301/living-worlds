@@ -1213,7 +1213,7 @@ function draw(dt,viewerDt){
  groundLife();cam=iso;mirror=isoMirror;camera(viewerDt);if(t-lastSky>.23||lastSky<0){skyPaint();lastSky=t}
  sky.color.copy(tone(0xe3f3ff,0xffcabd,0x92b5ff));sky.groundColor.copy(tone(0xffdfca,0xe29794,0x7784bb));sky.intensity=mix(1.87,1.09,dark)-.3*dusk;
  sun.intensity=(2.27-1.74*dark-.62*dusk)*(1-wet*.55);sun.color.copy(tone(0xfff6e1,0xff9852,0x80abff));
- worldDraw(dt,viewerDt);
+ worldDraw(dt,viewerDt);banner(viewerDt);
  bulbs.visible=glass.visible=dark+dusk>.2;
  for(let light of bulbs.children)if(light.isLight)light.intensity=(dark+dusk*.58)*218;
  ends[0].visible=bulbs.visible&&dir<0;ends[1].visible=bulbs.visible&&dir>0;
@@ -1801,7 +1801,7 @@ $('minus').onclick=()=>zoomBy(1/1.18);$('plus').onclick=()=>zoomBy(1.18);
 cvs.onwheel=e=>{e.preventDefault();zoomBy(Math.exp(-e.deltaY*.0012))};
 let pointers=new Map(),drag=false,spread=0;
 function hit(e){
- let r=cvs.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,best=Infinity,result=null;
+ let r=cvs.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top,best=Infinity,result=null;if(onBanner(x,y))return {result:ad,x,y};
  for(let a of [...fleet.filter(live),sock]){
  let q=a===sock?sock:a.g;
  for(let mesh of a===sock?[sock,...rings]:[q]){
@@ -1815,7 +1815,7 @@ cvs.onpointerdown=e=>{cvs.setPointerCapture(e.pointerId);pointers.set(e.pointerI
 cvs.onpointermove=e=>{
  let old=pointers.get(e.pointerId);
  if(!old){let {result,x,y}=hit(e);$('tip').hidden=!result;cvs.style.cursor=result?'pointer':'grab';
- if(result){$('tip').textContent=result===sock?'Turn the wind':result.name+', '+result.state.toLowerCase();$('tip').style.left=clamp(x,95,width-95)+'px';$('tip').style.top=max(46,y)+'px'}return}
+ if(result){$('tip').textContent=result===ad?'Buy me a coffee':result===sock?'Turn the wind':result.name+', '+result.state.toLowerCase();$('tip').style.left=clamp(x,95,width-95)+'px';$('tip').style.top=max(46,y)+'px'}return}
  let dx=e.clientX-old.clientX,dy=e.clientY-old.clientY;if(!drag&&hypot(dx,dy)<4)return;
  releaseDirector();pointers.set(e.pointerId,e);drag=true;cvs.style.cursor='grabbing';
  if(pointers.size===2){let [a,b]=[...pointers.values()],n=hypot(a.clientX-b.clientX,a.clientY-b.clientY);if(spread)zoomBy(n/spread);spread=n}
@@ -1825,7 +1825,7 @@ cvs.onpointerleave=()=>$('tip').hidden=true;
 cvs.onpointercancel=e=>pointers.delete(e.pointerId);
 cvs.onpointerup=e=>{
  pointers.delete(e.pointerId);cvs.style.cursor='grab';if(drag)return;
- let a=hit(e).result;if(a===sock)$('turnWind').click();else if(a&&live(a)){W.selected=a.slot;if(W.spot)spot();else request(a)}
+ let a=hit(e).result;if(a===ad)coffee();else if(a===sock)$('turnWind').click();else if(a&&live(a)){W.selected=a.slot;if(W.spot)spot();else request(a)}
 };
 cvs.ondblclick=e=>{if(!hit(e).result)homeView()};
 function info(){deskInfo();worldInfo();
@@ -2341,6 +2341,25 @@ function animate(now){
  updateAudio(dt);draw(dt,paused?0:elapsed);$('loading').hidden=true;requestAnimationFrame(animate)
 }
 document.addEventListener('visibilitychange',()=>{last=performance.now();carry=0});
+// Now and then on a dry, bright day a small plane tows a banner past. Pressing it leads to Flat White, the coffee row on the home page.
+const ad=group(),tug=makeAir(5),cloth=new T.PlaneGeometry(84,10.7,40,1),paints=[];bake();ad.rotation.y=.43;ad.visible=tug.gear.visible=tug.nav.visible=tug.flash.visible=false;ad.add(tug.g);tug.g.scale.setScalar(1.25);
+document.fonts.load('24px Field').catch(()=>0).then(()=>{
+ const c=document.createElement('canvas');c.width=236;c.height=30;const x=c.getContext('2d');x.fillStyle='#fffdec';x.fillRect(0,0,236,30);x.fillStyle='#d4432d';x.fillRect(0,0,236,3);x.fillRect(0,27,236,3);x.fillStyle='#243451';x.font='24px Field';x.textBaseline='middle';x.textAlign='center';x.fillText('BUY ME A COFFEE',118,16);
+ for(const back of [0,1]){const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;map.magFilter=T.NearestFilter;if(back){map.wrapS=T.RepeatWrapping;map.repeat.x=-1} // readable from both sides
+  const m=new T.Mesh(cloth,new T.MeshBasicMaterial({map,side:back?T.BackSide:T.FrontSide}));m.position.set(-68,1.5,0);m.castShadow=!back;ad.add(m);paints.push(m.material)}
+ const rope=new T.Mesh(unit,new T.MeshBasicMaterial({color:ink}));rope.scale.set(17,.35,.35);rope.position.set(-18,1.5,0);ad.add(rope)});
+let adWait=5,adAt=0,adEnd=0;
+function banner(dt){
+ if(!ad.visible){adWait-=dt;if(adWait>0||rain||W.wx===5||W.wx===8||dark+dusk>.35||reduced.matches||W.still||document.querySelector('.cine'))return;const half=iso.right*zoom;adAt=-half-15;adEnd=half+120;ad.visible=true}
+ adAt+=dt*17;if(adAt>adEnd){ad.visible=false;adWait=80;return}
+ ad.position.set(adAt*cos(.43),68+sin(t*.8)*.8,-adAt*sin(.43));tug.props.forEach(r=>r.rotation.x+=dt*33);tug.g.rotation.x=sin(t*.9)*.05;paints.forEach(m=>m.color.copy(tone(0xffffff,0xffc9a0,0x5a6a90)));
+ const a=cloth.attributes.position;for(let i=0;i<a.count;i++)a.setZ(i,sin(a.getX(i)*.13+t*3)*1.6);a.needsUpdate=true}
+function onBanner(x,y){
+ if(!ad.visible)return false;const at=v=>{const p=ad.localToWorld(new V(v,1.5,0)).project(cam);return p.z<1?[(p.x+1)*width/2,(1-p.y)*height/2]:null},a=at(-110),b=at(10),h=at(0);if(!a||!b)return false;
+ const dx=b[0]-a[0],dy=b[1]-a[1],n=dx*dx+dy*dy,u=clamp(((x-a[0])*dx+(y-a[1])*dy)/n);return hypot(x-a[0]-u*dx,y-a[1]-u*dy)<max(14,sqrt(n)*.062)}
+const coffee=()=>document.documentElement.classList.contains('preview')||parent!==window?parent.postMessage({world:'crosswind',type:'go',to:'flat-white'},location.origin):location.assign('../#flat-white');
+let over=false;addEventListener('message',e=>{if(e.source!==parent||e.origin!==location.origin)return;if(e.data.type==='sleep')over=false;if(!['tap','point'].includes(e.data.type))return;
+ const on=onBanner(e.data.x,e.data.y);if(e.data.type==='tap'){if(on)coffee()}else if(on!==over){over=on;parent.postMessage({world:'crosswind',type:'over',on},location.origin)}});
 // The whole island on the home page, and your own view back when you step inside
 LW.home({kept:[()=>({w:{view:W.view,fx:W.fx,fy:W.fy,fz:W.fz,yaw:W.yaw,tilt:W.tilt},az,el,zoom,raw}),k=>{Object.assign(W,k.w);az=goal=k.az;el=k.el;zoom=k.zoom;raw=k.raw}],
  view:[()=>[roam.clone(),focus.clone(),following],v=>{roam.copy(v[0]);focus.copy(v[1]);following=v[2]}],

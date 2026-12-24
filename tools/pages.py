@@ -2,7 +2,9 @@
 import json,re,pathlib
 ROOT=pathlib.Path(__file__).resolve().parent.parent
 W=[dict(slug=a,name=b,clock=c,now=d) for a,b,c,d in re.findall(r"slug:'(.*?)',name:'(.*?)',clock:'(.*?)',now:'(.*?)'",(ROOT/'shared/worlds.js').read_text())]
-assert len(W)==10
+# The last one is the cafe. It is in the list, but it opens Buy Me a Coffee and has no page made here.
+CAFE=W.pop(); COFFEE='https://buymeacoffee.com/madebyshreeraj'
+assert len(W)==10 and CAFE['slug']=='flat-white'
 # What search engines, tabs and shared links read. Every world has its own icon and its own picture.
 SITE='https://living-worlds.shreerajnarwade.com/'
 def head(title,desc,path,icon,up):
@@ -15,7 +17,7 @@ def head(title,desc,path,icon,up):
 <meta property="og:type" content="website"><meta property="og:site_name" content="Living Worlds"><meta property="og:title" content="{title}"><meta property="og:description" content="{e(desc)}"><meta property="og:url" content="{SITE}{path}">
 <meta property="og:image" content="{SITE}shared/share/{icon}.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="{e(ALT[icon])}"><meta name="twitter:card" content="summary_large_image">'''
 ALT={'home':'An oil rig on a floating square of sea. Dawn on the left turns into day, dusk and a starry night on the right.',**{w['slug']:w['name']+', a small pixel art world on a floating island' for w in W}}
-P={'back':'M20 12H5M11 6l-6 6 6 6','photo':'M4 7h4l1.500-2.500h5L16 7h4v12H4zM15.500 13a3.500 3.500 0 1 1-7 0 3.500 3.500 0 1 1 7 0','cinema':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5','next':'M9 5l7 7-7 7','enter':'M4 12h15M13 6l6 6-6 6'}
+P={'back':'M20 12H5M11 6l-6 6 6 6','photo':'M4 7h4l1.500-2.500h5L16 7h4v12H4zM15.500 13a3.500 3.500 0 1 1-7 0 3.500 3.500 0 1 1 7 0','cinema':'M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5','next':'M9 5l7 7-7 7','enter':'M4 12h15M13 6l6 6-6 6','out':'M7 17 17 7M8 7h9v9'}
 ic=lambda n:f'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.400" stroke-linecap="round" stroke-linejoin="round"><path d="{P[n]}"/></svg>'
 sw=lambda i,t,extra='',c='':f'<label class="sw">{t}{extra}<input type="checkbox" id="{i}"{c}></label>'
 lab=lambda t,n='':f'<div class="lab"><span>{t}</span>{n}</div>'
@@ -219,8 +221,8 @@ if new!=u: (ROOT/'shared/ui.js').write_text(new,encoding='utf8')
 NEW=[]
 for f in sorted((ROOT/'tools/pages').glob('*.py')):
     exec(compile(f.read_text(encoding='utf8'),str(f),'exec'),globals()); NEW.append(f.stem); (ROOT/f.stem/'index.html').write_text(page,encoding='utf8')
-rows='\n'.join(f'<a href="{w["slug"]}/"><time>{w["clock"]}</time><span><b>{w["name"]}</b><span>{w["now"]}</span></span></a>' for w in W)
-imgs='\n'.join(f'<img src="shared/stills/{w["slug"]}.webp" alt=""{" data-art" if w["slug"] in ("crosswind","slack-water","first-light","hot-metal","mind-the-rift","wyvern-post",*NEW) else ""} decoding="async"{" class=on fetchpriority=high" if i==0 else " fetchpriority=low"}>' for i,w in enumerate(W))
+rows='\n'.join(f'<a href="{w["slug"]}/"><time>{w["clock"]}</time><span><b>{w["name"]}</b><span>{w["now"]}</span></span></a>' for w in W)+f'\n<a href="{COFFEE}" target="_blank" rel="noopener"><time>{CAFE["clock"]}</time><span><b>{CAFE["name"]}</b><span>{CAFE["now"]}</span><span class="sr">Buy me a coffee, opens in a new tab</span></span></a>'
+imgs='\n'.join(f'<img src="shared/stills/{w["slug"]}.webp" alt=""{" data-art" if w["slug"] in ("crosswind","slack-water","first-light","hot-metal","mind-the-rift","wyvern-post","flat-white",*NEW) else ""} decoding="async"{" class=on fetchpriority=high" if i==0 else " fetchpriority=low"}>' for i,w in enumerate([*W,CAFE]))
 links=''.join(f'<a href="{u}" target="_blank" rel="me noopener">{n}</a>' for n,u in (('Portfolio','https://shreerajnarwade.com/'),('GitHub','https://github.com/shreeraj301'),('LinkedIn','https://www.linkedin.com/in/shreerajnarwade301/'),('X','https://x.com/_shreeraj__'),('Instagram','https://www.instagram.com/madebyshreeraj/')))
 (ROOT/'index.html').write_text(f'''<!doctype html>
 <html lang="en">
@@ -238,8 +240,8 @@ links=''.join(f'<a href="{u}" target="_blank" rel="me noopener">{n}</a>' for n,u
 <section class="stage" aria-label="Selected world">
 {imgs}
 <div class="brand"><h1><button id="who" aria-expanded="false" aria-controls="me"><span class="sr">Living Worlds, by Shreeraj Narwade</span><span class="turn name" aria-hidden="true"><span>Living Worlds</span><span aria-hidden="true">Shreeraj Narwade</span></span><span class="turn by" aria-hidden="true"><span>by Shreeraj Narwade</span><span aria-hidden="true">made Living Worlds</span></span></button></h1>
-<nav id="me" aria-label="Shreeraj Narwade" hidden>{links}<a href="credits/">Credits</a></nav></div>
-<div class="foot"><h2 aria-live="polite">Crosswind</h2><a class="enter" href="crosswind/">Enter{ic('enter')}</a></div>
+<nav id="me" aria-label="Shreeraj Narwade" hidden>{links}<a href="credits/">Credits</a><a href="{COFFEE}" target="_blank" rel="noopener">Buy me a coffee</a></nav></div>
+<div class="foot"><h2 aria-live="polite">Crosswind</h2><a class="enter" href="crosswind/"><span class="here">Enter{ic('enter')}</span><span class="there">Buy me a coffee{ic('out')}</span></a></div>
 </section>
 <nav class="list" aria-label="Worlds">
 {rows}

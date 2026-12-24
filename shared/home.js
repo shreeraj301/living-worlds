@@ -3,13 +3,13 @@ const $=s=>document.querySelector(s),home=$('.home'),list=$('.list'),frames=$('.
 const canRun=matchMedia('(min-width:900px) and (prefers-reduced-motion:no-preference)'),mouse=matchMedia('(hover:hover)');
 const url=w=>new URL(w.slug+'/',document.baseURI).href;
 const KEEP=3,DWELL=200;
-let at=-1,inside=false,timer=0;
+let at=-1,inside=false,timer=0,next=-1;
 const running=new Map; // slug -> {frame,ready,used}
 
 function show(i){
- if(i===at)return;at=i;const w=worlds[i];
+ if(i===at)return;at=i;const w=worlds[i];home.style.cursor='';
  links.forEach((a,k)=>k===i?a.setAttribute('aria-current','true'):a.removeAttribute('aria-current'));
- $('.foot h2').textContent=w.name;$('.enter').href=links[i].href;
+ $('.foot h2').textContent=w.name;const go=$('.enter');go.href=links[i].href;go.target=w.go?'_blank':'';go.classList.toggle('out',!!w.go);
  stills[i].loading='eager';
  paint();clearTimeout(timer);timer=setTimeout(()=>start(w),DWELL);
 }
@@ -18,7 +18,7 @@ function paint(){
  stills.forEach((s,k)=>{s.classList.toggle('on',k===at);s.classList.toggle('gone',k===at&&live)});
  for(const [slug,o] of running){const on=slug===w.slug;o.frame.classList.toggle('on',on);o.frame.inert=!(on&&inside);if(o.ready)send(o,on?'wake':'sleep')}
 }
-const send=(o,type)=>o.frame.contentWindow?.postMessage({type},location.origin);
+const send=(o,type,more)=>o.frame.contentWindow?.postMessage({type,...more},location.origin);
 function start(w){
  if(!w.live||!(canRun.matches||inside))return;
  let r=running.get(w.slug);
@@ -44,6 +44,7 @@ function enter(i,push=true){
 function leave(){
  inside=false;home.classList.remove('inside');document.title='Living Worlds';mark('home');
  for(const o of running.values())if(o.ready)send(o,'preview');
+ if(next>=0){show(next);next=-1}
  paint();links[at].focus({preventScroll:true});
 }
 addEventListener('message',e=>{
@@ -52,16 +53,22 @@ addEventListener('message',e=>{
  if(m.type==='ready'){r.ready=true;if(inside&&i===at){send(r,'enter');r.frame.inert=false;r.frame.focus()}paint()}
  if(m.type==='status'){links[i].querySelector('time').textContent=m.clock;links[i].querySelector('span span').textContent=m.now}
  if(m.type==='failed'&&inside&&i===at)location.href=links[i].href;
- if(m.type==='go'){if(m.to==='home'){history.state?.w?history.back():leave()}else enter(worlds.findIndex(w=>w.slug===m.to))}
+ if(m.type==='over')home.style.cursor=m.on?'var(--c-hand)':'';
+ if(m.type==='go'){const to=worlds.findIndex(w=>w.slug===m.to);
+  if(worlds[to]?.go&&!inside)show(to);else if(to<0||worlds[to].go){next=to;history.state?.w?history.back():leave()}else enter(to)}
 });
 addEventListener('popstate',()=>{const i=worlds.findIndex(w=>w.slug===history.state?.w);i<0?inside&&leave():enter(i,false)});
 links.forEach((a,i)=>{
  a.addEventListener('pointerenter',e=>{if(e.pointerType==='mouse'&&!inside)show(i)});
  a.addEventListener('focus',()=>{if(!inside&&canRun.matches&&mouse.matches)show(i)});
- a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();mouse.matches&&canRun.matches||i===at?enter(i):show(i)});
+ a.addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;const open=mouse.matches&&canRun.matches||i===at;if(open&&worlds[i].go)return;e.preventDefault();open?enter(i):show(i)});
 });
 list.addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowUp:-1}[e.key];if(!d)return;e.preventDefault();links[(at+d+links.length)%links.length].focus()});
-$('.enter').addEventListener('click',e=>{if(e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();enter(at)});
+// Before you step inside, the picture itself takes no clicks, so a world that has something to press is told where the mouse is.
+for(const type of ['pointermove','click'])home.addEventListener(type,e=>{
+ if(inside||!worlds[at].taps)return;const r=running.get(worlds[at].slug);if(!r?.ready)return;
+ const off=e.target.closest('a,button,nav');if(off&&type==='click')return;send(r,type==='click'?'tap':'point',off?{x:-1,y:-1}:{x:e.clientX,y:e.clientY})});
+$('.enter').addEventListener('click',e=>{if(worlds[at].go||e.ctrlKey||e.metaKey||e.shiftKey)return;e.preventDefault();enter(at)});
 // The title turns over once when the site opens, and shows who made it. Pressing it turns it again and opens the links.
 const who=$('#who'),me=$('#me'),brand=$('.brand');let turned=0;
 const turn=on=>{clearTimeout(turned);brand.classList.toggle('over',on)};
