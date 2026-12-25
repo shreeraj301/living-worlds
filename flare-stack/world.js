@@ -1106,19 +1106,27 @@ const froth=new T.MeshBasicMaterial;froth.onBeforeCompile=s=>{s.fragmentShader=s
 const fire=many(190,emit),fume=many(64,veil(.34)),spray=many(1100,froth),foamy=many(700,froth),drops=many(950,veil(.6)),icicles=many(230,steel)
 
 // The flare. A body of flame that leans with the wind, tongues that let go, embers and smoke.
-const flame={size:1,goal:1,x:0,y:0}
-const licks=Array.from({length:150},(_,i)=>({u:rand(),r:Math.sqrt(rand()),a:rand()*TAU,v:.75+rand()*.5,long:i%9===0}))
+const flame={size:1,goal:1,x:0,y:0,t:0,at:0}
+const licks=Array.from({length:150},(_,i)=>({u:rand(),p:0,r:Math.sqrt(rand()),a:rand()*TAU,v:.75+rand()*.5,long:i%9===0}))
 function burn(){
  fire.count=fume.count=0
- const t=time,z=flame.size,L=6.6*z**.82,w=1.62*z**.5,lean=clamp(wind/42,-1.1,1.1),stand=1-.5*abs(lean),flow=(k,s)=>[26+lean*L*.95*k**1.45+.28*s*sin(t*6-k*7)*k,30.1+L*k*stand,-12+.34*s*sin(t*4.3-k*6+1)*k]
- for(const q of licks){
-  let k=(q.u+t*q.v*(.62+.16/z))%1,R=k<.24?mix(.5,1,k/.24):((1-k)/.76)**.85,heat=(1-k)*(1.12-q.r*.72),reach=q.long?1.42:1
-  if(q.long){R*=.7;heat*=.75;if(sin(t*2.2+q.u*40)<-.1)continue}
-  const [x,y,zz]=flow(k*reach,1),r=R*w*q.r,s=w*(q.long?.34:.54)*(1-.72*k)*(1.15-.4*q.r)
-  dot(fire,x+cos(q.a+t*.7)*r,y+.2*sin(q.a),zz+sin(q.a+t*.7)*r,s,s*(1.35+.5*k),s,heat>.62?0xfffbd0:heat>.43?0xffe04a:heat>.25?0xffa62b:heat>.1?0xff6a1c:0xe03414,-lean*(.5+.7*k))
+ // The flame keeps its own clock so Gentle motion can slow it to half without a jump
+ const step=clamp(time-flame.at,0,.25)*(still()?.5:1);flame.t+=step;flame.at=time
+ const t=flame.t,z=flame.size,L=6.6*z**.82,w=1.62*z**.5,lean=clamp(wind/42,-1.1,1.1),stand=1-.5*abs(lean),flow=(k,s)=>[26+lean*L*.95*k**1.45+.28*s*sin(t*2.6-k*5)*k,30.1+L*k*stand,-12+.34*s*sin(t*1.9-k*4.5+1)*k]
+ for(const [i,q] of licks.entries()){
+  // Each tongue adds up its own climb, 2 to 3.3 s each, so a change of size changes speed, never position.
+  // A long one decides at the tip whether it burns this climb.
+  q.p+=step*q.v*(.32+.08/z);const run=q.u+q.p,k=run%1
+  let R=k<.24?mix(.5,1,k/.24):((1-k)/.76)**.85,heat=(1-k)*(1.12-q.r*.72),reach=q.long?1.42:1
+  if(q.long){R*=.7;heat*=.75;if(randoms[(Math.floor(run)*13+i*7)%5400]<.45)continue}
+  // A block twists as it rises, by its own progress, so the body never turns as one drum
+  const [x,y,zz]=flow(k*reach,1),r=R*w*q.r,s=w*(q.long?.34:.54)*(1-.72*k)*(1.15-.4*q.r),a=q.a+k*1.2
+  dot(fire,x+cos(a)*r,y+.2*sin(q.a),zz+sin(a)*r,s,s*(1.35+.5*k),s,heat>.62?0xfffbd0:heat>.43?0xffe04a:heat>.25?0xffa62b:heat>.1?0xff6a1c:0xe03414,-lean*(.5+.7*k))
  }
- for(let i=0;i<26;i++){const k=(randoms[i]+t*(.2+.1*randoms[i+40]))%1,[x,y,zz]=flow(.7+k*1.5,3);if(k>.9||randoms[i+80]>z*.5)continue;const s=.2*(1-k*.6);dot(fire,x+wind*.12*k+1.2*sin(i*9+t),y+k*2+randoms[i+90]*1.4,zz+1.4*cos(i*7+t),s,s,s,k<.4?0xffda49:0xff6426)}
- const n=Math.round(16+22*clamp(z-.6)),lit=clamp(night+dusk*.8)
+ // Embers drift outward as they rise instead of circling
+ for(let i=0;i<26;i++){const k=(randoms[i]+t*(.2+.1*randoms[i+40]))%1,[x,y,zz]=flow(.7+k*1.5,3);if(k>.9||randoms[i+80]>z*.5)continue;const s=.2*(1-k*.6),o=.4+.8*k;dot(fire,x+wind*.12*k+1.2*o*sin(i*9+k*4),y+k*2+randoms[i+90]*1.4,zz+1.4*o*cos(i*7+k*3.2),s,s,s,k<.4?0xffda49:0xff6426)}
+ // Puff count follows the flare's setting, not its breathing, so the plume never reshuffles
+ const n=Math.round(16+22*clamp(flame.goal-.6)),lit=clamp(night+dusk*.8)
  for(let i=0;i<n;i++){const k=(i/n+t*.105)%1,[x,y,zz]=flow(1.05,0),d=k*17,s=(.7+k*2.6)*(.8+.2*z)*min(1,(1-k)*3)
   dot(fume,x+lean*d*1.15+sin(i*5+t*.6)*k*1.6,y+k*(7.5-5*abs(lean))+.5*sin(i*3),zz+cos(i*4+t*.5)*k*2,s,s*.8,s,k<.16?0xff9a4a:k<.32?(lit>.35?0xb86a4c:0x9a958f):lit>.5?0x3e4a66:z>1.6?0x6f7680:0x98a4ab,0,i)}
  done(fire);done(fume)
